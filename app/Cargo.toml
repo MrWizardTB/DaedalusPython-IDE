@@ -1,0 +1,17 @@
+[package]
+name = "daedalus-python"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Daedalus Python: an IDE for Python, Django, Flask and FastAPI"
+
+[dependencies]
+daedalus-ai.workspace = true
+daedalus-plugin-database.workspace = true
+daedalus-plugin-python.workspace = true
+daedalus-plugin-web.workspace = true
+daedalus-ui.workspace = true
+
+[lints]
+workspace = true

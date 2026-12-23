@@ -1,0 +1,16 @@
+[package]
+name = "daedalus-plugin-python"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+description = "Python with ty and Ruff, virtual environments, runs, pytest and unittest, debugpy, Django, Flask and FastAPI for the Daedalus Platform"
+
+[dependencies]
+daedalus-ui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tree-sitter-python.workspace = true
+
+[lints]
+workspace = true
