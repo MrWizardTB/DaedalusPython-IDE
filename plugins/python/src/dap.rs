@@ -263,7 +263,9 @@ impl Session {
             Asked::Nothing,
         );
         self.send("configurationDone", json!({}), Asked::Nothing);
-        match self.wait_for(rx, &mut later, |m| m["type"] == "response" && m["request_seq"] == attach) {
+        match self.wait_for(rx, &mut later, |m| {
+            m["type"] == "response" && m["request_seq"] == attach
+        }) {
             Some(r) if r["success"] == true => {}
             Some(r) => {
                 let why = r["message"].as_str().unwrap_or("debugpy could not attach.");
@@ -463,7 +465,10 @@ mod tests {
     #[test]
     fn messages_are_read_by_their_length() {
         let body = r#"{"type":"event","event":"initialized"}"#;
-        let text = format!("Content-Length: {}\r\n\r\n{body}Content-Length: 2\r\n\r\n{{}}", body.len());
+        let text = format!(
+            "Content-Length: {}\r\n\r\n{body}Content-Length: 2\r\n\r\n{{}}",
+            body.len()
+        );
         let mut r = BufReader::new(text.as_bytes());
         assert_eq!(read_message(&mut r).unwrap(), body.as_bytes());
         assert_eq!(read_message(&mut r).unwrap(), b"{}");

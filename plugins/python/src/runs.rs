@@ -83,7 +83,8 @@ fn python_path(plan: &mut Plan, dirs: &[&Path]) {
     }
     let joined = std::env::join_paths(all).unwrap_or_default();
     plan.env.retain(|(k, _)| k != "PYTHONPATH");
-    plan.env.push(("PYTHONPATH".into(), joined.to_string_lossy().into_owned()));
+    plan.env
+        .push(("PYTHONPATH".into(), joined.to_string_lossy().into_owned()));
 }
 
 /// The run itself: the interpreter with the plan's arguments, then the configuration's.
@@ -104,6 +105,9 @@ fn debug_of(mut plan: Plan, c: &RunConfig, p: &Project, i: &Interpreter, env: &E
         .ok_or("debugpy is downloaded once: Settings › Languages & Frameworks › Python.")?;
     let port = dap::free_port()?;
     let mut args: Vec<String> = vec![
+        // Python 3.12's frozen modules hide some lines from debuggers; older Pythons
+        // keep unknown -X options to themselves.
+        "-Xfrozen_modules=off".into(),
         "-m".into(),
         "debugpy".into(),
         "--listen".into(),
@@ -246,7 +250,9 @@ impl RunType for Module {
         // Packages that can be run: a folder with __main__.py, at the top or in src.
         let mut out = Vec::new();
         for base in ["", "src"] {
-            let Ok(rd) = std::fs::read_dir(p.root.join(base)) else { continue };
+            let Ok(rd) = std::fs::read_dir(p.root.join(base)) else {
+                continue;
+            };
             let mut found: Vec<String> = rd
                 .flatten()
                 .filter(|e| e.path().join("__main__.py").is_file())
@@ -301,7 +307,8 @@ impl Python for Pytest {
         let mut plan = Plan::new(&["-m", "pytest", "-p", "daedalus_pytest"]);
         plan.args.extend(words(c.target.trim()));
         python_path(&mut plan, &[&helpers]);
-        plan.env.push((testing::REPORT_VAR.into(), report.to_string_lossy().into_owned()));
+        plan.env
+            .push((testing::REPORT_VAR.into(), report.to_string_lossy().into_owned()));
         Ok(plan)
     }
 }
@@ -371,7 +378,8 @@ impl Python for Unittest {
             }
         }
         python_path(&mut plan, &[&helpers, &p.root]);
-        plan.env.push((testing::REPORT_VAR.into(), report.to_string_lossy().into_owned()));
+        plan.env
+            .push((testing::REPORT_VAR.into(), report.to_string_lossy().into_owned()));
         Ok(plan)
     }
 }
@@ -474,10 +482,18 @@ impl RunType for Django {
 
 /// The file of a Flask or FastAPI app at the top of the project, by what it imports.
 fn app_file(p: &Project, word: &str) -> Option<String> {
-    ["app.py", "main.py", "wsgi.py", "asgi.py", "server.py", "app/main.py", "src/main.py"]
-        .iter()
-        .find(|f| p.read(f).is_some_and(|t| t.contains(word)))
-        .map(|f| (*f).to_string())
+    [
+        "app.py",
+        "main.py",
+        "wsgi.py",
+        "asgi.py",
+        "server.py",
+        "app/main.py",
+        "src/main.py",
+    ]
+    .iter()
+    .find(|f| p.read(f).is_some_and(|t| t.contains(word)))
+    .map(|f| (*f).to_string())
 }
 
 /// The name of the app object in a file: `app = Flask(__name__)` → `app`.
@@ -596,13 +612,19 @@ mod tests {
 
     #[test]
     fn arguments_split_like_a_shell() {
-        assert_eq!(words("-k 'cart and not slow' -x"), vec!["-k", "cart and not slow", "-x"]);
+        assert_eq!(
+            words("-k 'cart and not slow' -x"),
+            vec!["-k", "cart and not slow", "-x"]
+        );
         assert_eq!(words(""), Vec::<String>::new());
     }
 
     #[test]
     fn apps_are_found_by_their_name() {
-        assert_eq!(app_name("from flask import Flask\n\nserver = Flask(__name__)\n", "Flask("), "server");
+        assert_eq!(
+            app_name("from flask import Flask\n\nserver = Flask(__name__)\n", "Flask("),
+            "server"
+        );
         assert_eq!(app_name("api: FastAPI = FastAPI()\n", "FastAPI("), "api");
         assert_eq!(app_name("nothing here\n", "Flask("), "app");
         assert_eq!(dotted("app/main.py"), "app.main");

@@ -227,6 +227,15 @@ pub fn python() -> Language {
     }
 }
 
+/// The icons New Project, run configurations and Structure name: Python's and its
+/// files'.
+pub fn add_icons() {
+    // Not test, config or lock: the platform has its own by those names.
+    for i in [icon!("python"), icon!("requirements")] {
+        daedalus_ui::icons::add(i.key, i.light, i.dark);
+    }
+}
+
 pub fn register(r: &mut Registry) {
     r.languages.push(Arc::new(python()));
     let named = |file_names: &'static [&'static str], icon: FileIcon| FileType {

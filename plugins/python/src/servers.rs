@@ -49,26 +49,90 @@ const RUFF_ABOUT: &str = "Lint warnings with quick fixes, Organize Imports and R
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 mod pins {
     use super::*;
-    pub static TY: Pinned = astral!("ty", "ty", "1.5.0", "x86_64-unknown-linux-gnu", "de0fbbcdecc1de7c6afc6f27719e342786113836ee1dc493c998b5a311e95e2e", 17_659_351, TY_ABOUT);
-    pub static RUFF: Pinned = astral!("Ruff", "ruff", "0.17.8", "x86_64-unknown-linux-gnu", "eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5", 10_288_236, RUFF_ABOUT);
+    pub static TY: Pinned = astral!(
+        "ty",
+        "ty",
+        "1.5.0",
+        "x86_64-unknown-linux-gnu",
+        "de0fbbcdecc1de7c6afc6f27719e342786113836ee1dc493c998b5a311e95e2e",
+        17_659_351,
+        TY_ABOUT
+    );
+    pub static RUFF: Pinned = astral!(
+        "Ruff",
+        "ruff",
+        "0.17.8",
+        "x86_64-unknown-linux-gnu",
+        "eb8f0373b712c82e328f85665d1db98ca3442c7e3a7bf6ba64bc9cbaaf94d5d5",
+        10_288_236,
+        RUFF_ABOUT
+    );
 }
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
 mod pins {
     use super::*;
-    pub static TY: Pinned = astral!("ty", "ty", "1.5.0", "aarch64-unknown-linux-gnu", "c36bc9968dcc9dd8788bd220eef0b3d988e9e160cb4326ef43fb2796466eddd2", 15_333_801, TY_ABOUT);
-    pub static RUFF: Pinned = astral!("Ruff", "ruff", "0.17.8", "aarch64-unknown-linux-gnu", "331d7d3e4a1c2f2faf54336f796c5b77f31befd57fab370b9eeec02b29c46e19", 9_721_008, RUFF_ABOUT);
+    pub static TY: Pinned = astral!(
+        "ty",
+        "ty",
+        "1.5.0",
+        "aarch64-unknown-linux-gnu",
+        "c36bc9968dcc9dd8788bd220eef0b3d988e9e160cb4326ef43fb2796466eddd2",
+        15_333_801,
+        TY_ABOUT
+    );
+    pub static RUFF: Pinned = astral!(
+        "Ruff",
+        "ruff",
+        "0.17.8",
+        "aarch64-unknown-linux-gnu",
+        "331d7d3e4a1c2f2faf54336f796c5b77f31befd57fab370b9eeec02b29c46e19",
+        9_721_008,
+        RUFF_ABOUT
+    );
 }
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
 mod pins {
     use super::*;
-    pub static TY: Pinned = astral!("ty", "ty", "1.5.0", "x86_64-apple-darwin", "64919a4531c11e0af258d966fd0f87cb8e9db60d708885be50be695f2dce80ca", 15_171_226, TY_ABOUT);
-    pub static RUFF: Pinned = astral!("Ruff", "ruff", "0.17.8", "x86_64-apple-darwin", "5e195932481573e33ff329a081bf115d0f6aa551d81375810e6a23dcdedf6fb4", 10_179_737, RUFF_ABOUT);
+    pub static TY: Pinned = astral!(
+        "ty",
+        "ty",
+        "1.5.0",
+        "x86_64-apple-darwin",
+        "64919a4531c11e0af258d966fd0f87cb8e9db60d708885be50be695f2dce80ca",
+        15_171_226,
+        TY_ABOUT
+    );
+    pub static RUFF: Pinned = astral!(
+        "Ruff",
+        "ruff",
+        "0.17.8",
+        "x86_64-apple-darwin",
+        "5e195932481573e33ff329a081bf115d0f6aa551d81375810e6a23dcdedf6fb4",
+        10_179_737,
+        RUFF_ABOUT
+    );
 }
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod pins {
     use super::*;
-    pub static TY: Pinned = astral!("ty", "ty", "1.5.0", "aarch64-apple-darwin", "96d7d389ffea673a1e5e2c4123a47eb59ea5726af0ffa120f9f7e3925afc2d0b", 14_851_018, TY_ABOUT);
-    pub static RUFF: Pinned = astral!("Ruff", "ruff", "0.17.8", "aarch64-apple-darwin", "4a03725c823daa642e533db3a50b8d76b11149626ec39b0bcc1ad4b356704f5b", 9_501_900, RUFF_ABOUT);
+    pub static TY: Pinned = astral!(
+        "ty",
+        "ty",
+        "1.5.0",
+        "aarch64-apple-darwin",
+        "96d7d389ffea673a1e5e2c4123a47eb59ea5726af0ffa120f9f7e3925afc2d0b",
+        14_851_018,
+        TY_ABOUT
+    );
+    pub static RUFF: Pinned = astral!(
+        "Ruff",
+        "ruff",
+        "0.17.8",
+        "aarch64-apple-darwin",
+        "4a03725c823daa642e533db3a50b8d76b11149626ec39b0bcc1ad4b356704f5b",
+        9_501_900,
+        RUFF_ABOUT
+    );
 }
 
 /// debugpy, Microsoft's debugger for Python, as the wheel for every computer. It is put
@@ -121,11 +185,9 @@ fn launch(env: &Env, id: &str) -> Option<Launch> {
     let server = program(env, id)?;
     let me = std::env::current_exe().ok()?;
     let choices = interp::choices_file(env);
-    let mut l = Launch::new(
-        me,
-        &[HELPER, &server.to_string_lossy(), &choices.to_string_lossy()],
-    );
-    l.env.push(("PATH".into(), env.path_var().to_string_lossy().into_owned()));
+    let mut l = Launch::new(me, &[HELPER, &server.to_string_lossy(), &choices.to_string_lossy()]);
+    l.env
+        .push(("PATH".into(), env.path_var().to_string_lossy().into_owned()));
     Some(l)
 }
 
@@ -196,7 +258,10 @@ pub fn server_vars(choices: &Path, root: &Path, path: &std::ffi::OsStr) -> Vec<(
     dirs.extend(std::env::split_paths(path));
     out.push((
         "PATH".to_string(),
-        std::env::join_paths(dirs).unwrap_or_default().to_string_lossy().into_owned(),
+        std::env::join_paths(dirs)
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned(),
     ));
     out
 }

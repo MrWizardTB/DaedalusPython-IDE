@@ -42,9 +42,14 @@ pub fn uses_pytest(p: &Project) -> bool {
         || mentions("pyproject.toml", "pytest")
         || mentions("setup.cfg", "[tool:pytest]")
         || mentions("tox.ini", "[pytest]")
-        || ["requirements.txt", "requirements-dev.txt", "requirements_dev.txt", "dev-requirements.txt"]
-            .iter()
-            .any(|f| mentions(f, "pytest"))
+        || [
+            "requirements.txt",
+            "requirements-dev.txt",
+            "requirements_dev.txt",
+            "dev-requirements.txt",
+        ]
+        .iter()
+        .any(|f| mentions(f, "pytest"))
 }
 
 /// The tool for a project: pytest when the project uses it or has it installed, else
@@ -222,7 +227,8 @@ pub fn marks(text: &str) -> Vec<TestMark> {
         let in_classes = open.iter().all(|o| o.2);
         let groups: Vec<String> = open.iter().map(|o| o.1.clone()).collect();
         if let Some(name) = defined(t, "class ") {
-            let testy = name.starts_with("Test") || name.ends_with("Test") || name.ends_with("Tests") || t.contains("TestCase");
+            let testy =
+                name.starts_with("Test") || name.ends_with("Test") || name.ends_with("Tests") || t.contains("TestCase");
             if testy && in_classes {
                 out.push(TestMark {
                     line: n,

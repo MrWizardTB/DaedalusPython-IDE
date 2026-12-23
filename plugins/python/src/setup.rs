@@ -7,12 +7,10 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use daedalus_ui::dialogs::Trust;
 use daedalus_ui::egui::{self, RichText, Ui, vec2};
 use daedalus_ui::ext::{Extensions, SettingsPage};
 use daedalus_ui::ide::{Ide, Tone};
-use daedalus_ui::platform::ext::{Launch, RunConfig};
-use daedalus_ui::{run, theme, widgets};
+use daedalus_ui::{theme, widgets};
 
 use crate::fetch::{self, Fetch, Pinned};
 use crate::interp::{self, Interpreter};
@@ -56,8 +54,7 @@ pub fn is_python(root: &Path) -> bool {
         std::fs::read_dir(d).is_ok_and(|rd| {
             rd.flatten().any(|e| {
                 let p = e.path();
-                p.extension().is_some_and(|x| x == "py")
-                    || p.is_dir() && p.join("__init__.py").is_file()
+                p.extension().is_some_and(|x| x == "py") || p.is_dir() && p.join("__init__.py").is_file()
             })
         })
     };
@@ -137,39 +134,6 @@ fn tick(ide: &mut Ide) {
     );
 }
 
-/// Makes `.venv` in the project: with uv when it is installed (fast, and it can fetch
-/// a Python), else with the interpreter's own `venv`.
-pub fn create_venv(ide: &mut Ide) {
-    let Some(p) = ide.project.clone() else { return };
-    if !ide.trusted {
-        ide.dialogs.push(Box::new(Trust));
-        return;
-    }
-    if p.root.join(".venv").exists() {
-        ide.note(Tone::Info, "There is a .venv already", "Choose it in Settings › Languages & Frameworks › Python.");
-        return;
-    }
-    let launch: Result<Launch, String> = if let Some(uv) = ide.env.find("uv") {
-        Ok(Launch::new(uv, &["venv", ".venv"]))
-    } else {
-        interp::system(&ide.env)
-            .map(|i| interp::python(&["-m", "venv", ".venv"], &ide.env, &i))
-            .ok_or_else(|| interp::NO_PYTHON.to_string())
-    };
-    match launch {
-        Ok(l) => run::start_launch(
-            ide,
-            RunConfig {
-                name: "Create .venv".into(),
-                kind: "python".into(),
-                ..RunConfig::default()
-            },
-            l,
-        ),
-        Err(e) => ide.note(Tone::Error, "The environment was not made", &e),
-    }
-}
-
 fn page(ui: &mut Ui, ide: &mut Ide) {
     let p = theme::p();
     let env = ide.env.clone();
@@ -222,8 +186,8 @@ fn page(ui: &mut Ui, ide: &mut Ide) {
             ));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if widgets::button(ui, "Create .venv", widgets::Look::Plain).clicked() {
-                    create_venv(ide);
+                if widgets::button(ui, "Make .venv and Install", widgets::Look::Plain).clicked() {
+                    crate::actions::make_env(ide);
                     ide.part::<State>().found = None;
                 }
                 if widgets::button(ui, "Look again", widgets::Look::Plain).clicked() {
@@ -242,7 +206,10 @@ fn page(ui: &mut Ui, ide: &mut Ide) {
             ui.set_width(ui.available_width().min(560.0));
             ui.label(RichText::new(s.name).font(theme::semibold(13.0)).color(p.text));
             ui.label(small(s.about.into()));
-            ui.label(small(format!("Version {} · {} licence. {mb} MB.", s.version, s.licence)));
+            ui.label(small(format!(
+                "Version {} · {} licence. {mb} MB.",
+                s.version, s.licence
+            )));
             ui.add_space(4.0);
             ui.horizontal(|ui| match fetches.iter().find(|f| std::ptr::eq(f.pinned, s)) {
                 Some(f) => {

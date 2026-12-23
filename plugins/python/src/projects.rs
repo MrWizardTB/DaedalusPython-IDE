@@ -17,7 +17,13 @@ pub fn managers() -> Vec<PackageManager> {
 pub fn package_name(name: &str) -> String {
     let s: String = name
         .chars()
-        .map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '_' })
+        .map(|c| {
+            if c.is_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '_'
+            }
+        })
         .collect();
     let s = s.trim_matches('_').to_string();
     if s.is_empty() || s.starts_with(|c: char| c.is_ascii_digit()) {
@@ -55,10 +61,19 @@ pub fn generators() -> Vec<Generator> {
             command: |m, name| {
                 (m == "uv").then(|| {
                     let package = package_name(name);
-                    ["tool", "run", "--from", "django", "django-admin", "startproject", &package, "."]
-                        .iter()
-                        .map(|a| (*a).to_string())
-                        .collect()
+                    [
+                        "tool",
+                        "run",
+                        "--from",
+                        "django",
+                        "django-admin",
+                        "startproject",
+                        &package,
+                        ".",
+                    ]
+                    .iter()
+                    .map(|a| (*a).to_string())
+                    .collect()
                 })
             },
             starter: None,
@@ -88,7 +103,11 @@ const GITIGNORE: &str = "__pycache__/\n*.py[cod]\n.venv/\nvenv/\n.pytest_cache/\
 
 fn pyproject(i: &ProjectInfo, dependencies: &[&str]) -> String {
     let deps: Vec<String> = dependencies.iter().map(|d| format!("    \"{d}\",")).collect();
-    let description = if i.description.is_empty() { &i.title } else { &i.description };
+    let description = if i.description.is_empty() {
+        &i.title
+    } else {
+        &i.description
+    };
     format!(
         "[project]\nname = \"{}\"\nversion = \"0.1.0\"\ndescription = \"{}\"\nrequires-python = \">=3.10\"\ndependencies = [\n{}\n]\n\n[dependency-groups]\ndev = [\"pytest>=8\"]\n\n[tool.pytest.ini_options]\ntestpaths = [\"tests\"]\npythonpath = [\".\"]\n\n[tool.ruff]\nline-length = 100\n",
         i.name,
@@ -106,7 +125,11 @@ fn requirements(dependencies: &[&str]) -> String {
 /// A package with a function, a script that uses it, and its tests.
 fn python_project(i: &ProjectInfo) -> Vec<(String, String)> {
     let pkg = package_name(&i.name);
-    let title = if i.description.is_empty() { &i.title } else { &i.description };
+    let title = if i.description.is_empty() {
+        &i.title
+    } else {
+        &i.description
+    };
     vec![
         ("pyproject.toml".into(), pyproject(i, &[])),
         ("requirements.txt".into(), requirements(&[])),
@@ -129,7 +152,10 @@ fn python_project(i: &ProjectInfo) -> Vec<(String, String)> {
                 "from {pkg} import greet\n\n\ndef test_greets_everyone_without_a_name():\n    assert greet() == \"Hello, world!\"\n\n\ndef test_greets_someone_by_name():\n    assert greet(\" Ada \") == \"Hello, Ada!\"\n"
             ),
         ),
-        ("README.md".into(), readme(i, ".venv/bin/python main.py Ada\n.venv/bin/python -m pytest")),
+        (
+            "README.md".into(),
+            readme(i, ".venv/bin/python main.py Ada\n.venv/bin/python -m pytest"),
+        ),
         (".gitignore".into(), GITIGNORE.into()),
     ]
 }
@@ -241,10 +267,19 @@ mod tests {
         assert_eq!(
             (g[1].command)("uv", "my-site"),
             Some(
-                ["tool", "run", "--from", "django", "django-admin", "startproject", "my_site", "."]
-                    .iter()
-                    .map(|s| s.to_string())
-                    .collect()
+                [
+                    "tool",
+                    "run",
+                    "--from",
+                    "django",
+                    "django-admin",
+                    "startproject",
+                    "my_site",
+                    "."
+                ]
+                .iter()
+                .map(|s| s.to_string())
+                .collect()
             )
         );
         assert_eq!((g[0].command)("npm", "x"), None);
