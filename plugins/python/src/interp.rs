@@ -154,6 +154,11 @@ pub fn resolve(env: &Env, root: &Path) -> Option<Interpreter> {
     resolve_with(&choices(&choices_file(env)), root, std::env::var_os("VIRTUAL_ENV")).or_else(|| system(env))
 }
 
+/// What the project gets when nothing is chosen for it.
+pub fn resolve_unchosen(env: &Env, root: &Path) -> Option<Interpreter> {
+    resolve_with(&BTreeMap::new(), root, std::env::var_os("VIRTUAL_ENV")).or_else(|| system(env))
+}
+
 fn resolve_with(chosen: &BTreeMap<String, String>, root: &Path, virtual_env: Option<OsString>) -> Option<Interpreter> {
     let key = root.to_string_lossy();
     if let Some(p) = chosen.get(key.as_ref()).map(PathBuf::from)

@@ -1,8 +1,14 @@
 //! Everything about Python: the language, interpreters and virtual environments, ty and
 //! Ruff, runs, pytest and unittest, debugpy, and new projects.
 
+mod dap;
+mod fetch;
 pub mod interp;
 mod languages;
+mod runs;
+mod servers;
+mod setup;
+mod testing;
 
 use daedalus_ui::ext::{Extensions, Plugin};
 
@@ -10,8 +16,8 @@ pub struct Python;
 
 /// Work this program does for the plugin instead of opening a window: `None` when
 /// the arguments ask for none.
-pub fn helper(_args: &[String]) -> Option<i32> {
-    None
+pub fn helper(args: &[String]) -> Option<i32> {
+    servers::helper(args)
 }
 
 impl Plugin for Python {
@@ -30,8 +36,14 @@ impl Plugin for Python {
     fn category(&self) -> &'static str {
         "Languages & Frameworks"
     }
+    fn credits(&self) -> &'static str {
+        "Downloads ty and Ruff by Astral (MIT) and debugpy by Microsoft (MIT), when asked"
+    }
     fn register(&self, x: &mut Extensions) {
         languages::register(&mut x.core);
+        x.core.servers.extend(servers::all());
+        x.core.run_types.extend(runs::all());
+        setup::register(x);
         x.core.generated_dirs.extend([
             "__pycache__",
             ".venv",
