@@ -26,6 +26,20 @@ pub fn all() -> [Arc<dyn RunType>; 7] {
     ]
 }
 
+/// One argument as `words` reads it back: quoted when it has spaces. `None` when it has
+/// both kinds of quote, which `words` cannot hold.
+pub fn quote_word(s: &str) -> Option<String> {
+    if !s.contains(char::is_whitespace) && !s.contains(['"', '\'']) && !s.is_empty() {
+        Some(s.to_string())
+    } else if !s.contains('"') {
+        Some(format!("\"{s}\""))
+    } else if !s.contains('\'') {
+        Some(format!("'{s}'"))
+    } else {
+        None
+    }
+}
+
 /// Arguments as a shell would split them, with quotes but no escapes.
 pub fn words(s: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -275,13 +289,16 @@ impl RunType for Module {
 
 fn test_config(kind: &str, p: &Project, file: &Path) -> Option<RunConfig> {
     let rel = relative(p, file);
-    testing::is_test_file(&rel).then(|| RunConfig {
+    if !testing::is_test_file(&rel) {
+        return None;
+    }
+    Some(RunConfig {
         name: file
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default(),
         kind: kind.into(),
-        target: rel,
+        target: quote_word(&rel)?,
         ..RunConfig::default()
     })
 }
@@ -361,14 +378,21 @@ impl RunType for Pytest {
     }
 }
 
-/// unittest, which comes with Python: a test file, a test, or all of them found.
+/// unittest, which comes with Python: a test file, a test, or all of them found. In a
+/// Django project, through `manage.py test` (its settings and test database) with a
+/// runner of ours.
 struct Unittest;
 
 impl Python for Unittest {
-    fn plan(&self, c: &RunConfig, p: &Project, env: &Env, _: &Interpreter, _: bool) -> Result<Plan, String> {
+    fn plan(&self, c: &RunConfig, p: &Project, env: &Env, i: &Interpreter, _: bool) -> Result<Plan, String> {
         let helpers = testing::helpers(env)?;
         let report = testing::fresh_report(env, c)?;
-        let mut plan = Plan::new(&["-m", "daedalus_unittest"]);
+        let mut plan = if p.has("manage.py") {
+            needs(i, "django", "Django")?;
+            Plan::new(&["manage.py", "test", "--testrunner", "daedalus_unittest.DjangoRunner"])
+        } else {
+            Plan::new(&["-m", "daedalus_unittest"])
+        };
         // Files become the dotted names unittest takes.
         for t in words(c.target.trim()) {
             if t.ends_with(".py") {
@@ -398,7 +422,7 @@ impl RunType for Unittest {
         "Test files or dotted names; empty finds them all"
     }
     fn detect(&self, p: &Project) -> Vec<RunConfig> {
-        if !has_tests(p) || testing::uses_pytest(p) || p.has("manage.py") {
+        if !has_tests(p) || testing::uses_pytest(p) {
             return Vec::new();
         }
         vec![RunConfig {
@@ -617,6 +641,16 @@ mod tests {
             vec!["-k", "cart and not slow", "-x"]
         );
         assert_eq!(words(""), Vec::<String>::new());
+        for w in [
+            "tests/test_x.py::test_a[hello world]",
+            "my tests/test_x.py",
+            "t[\"a b\"]",
+            "plain",
+        ] {
+            let q = quote_word(w).unwrap();
+            assert_eq!(words(&q), vec![w.to_string()], "{q}");
+        }
+        assert_eq!(quote_word("a \"b\" 'c'"), None);
     }
 
     #[test]

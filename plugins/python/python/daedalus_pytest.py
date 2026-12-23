@@ -9,6 +9,24 @@ import time
 _examples = []
 _errors = []
 _started = {}
+_sources = {}
+
+
+def _def_line(path, line):
+    """The line of `def` at or after `line` (from 0): pytest gives a decorated test the
+    line of its first decorator, the IDE marks the `def`. From 1."""
+    if path not in _sources:
+        try:
+            with open(path, encoding="utf-8") as f:
+                _sources[path] = f.read().splitlines()
+        except OSError:
+            _sources[path] = []
+    lines = _sources[path]
+    for i in range(line, min(line + 40, len(lines))):
+        text = lines[i].lstrip()
+        if text.startswith(("def ", "async def ", "class ")):
+            return i + 1
+    return line + 1
 
 
 def _parts(nodeid):
@@ -66,7 +84,7 @@ def pytest_runtest_logreport(report):
             {
                 "id": report.nodeid,
                 "file": path or file,
-                "line": None if line is None else line + 1,
+                "line": None if line is None else _def_line(_whole(path or file), line),
                 "groups": groups,
                 "name": name,
                 "status": status,
@@ -75,6 +93,17 @@ def pytest_runtest_logreport(report):
                 "backtrace": _backtrace(report) if status == "failed" else [],
             }
         )
+
+
+_root = [os.getcwd()]
+
+
+def _whole(path):
+    return path if os.path.isabs(path) else os.path.join(_root[0], path)
+
+
+def pytest_sessionstart(session):
+    _root[0] = str(session.config.rootpath)
 
 
 def pytest_collectreport(report):

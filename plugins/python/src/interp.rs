@@ -302,15 +302,30 @@ pub fn tool_of(i: &Interpreter, name: &str) -> Option<PathBuf> {
 }
 
 /// Is this module installed in the environment? Read from its folder, not run.
-pub fn has_module(i: &Interpreter, module: &str) -> bool {
-    let Some(venv) = &i.venv else { return false };
-    let libs: Vec<PathBuf> = if cfg!(windows) {
+/// The environment's site-packages folders.
+fn site_packages(venv: &Path) -> Vec<PathBuf> {
+    if cfg!(windows) {
         vec![venv.join("Lib/site-packages")]
     } else {
         std::fs::read_dir(venv.join("lib"))
             .map(|rd| rd.flatten().map(|e| e.path().join("site-packages")).collect())
             .unwrap_or_default()
-    };
+    }
+}
+
+/// When packages were last added to or taken from the environment: installing one
+/// changes its site-packages folder.
+pub fn packages_changed(i: &Interpreter) -> Option<std::time::SystemTime> {
+    let venv = i.venv.as_ref()?;
+    site_packages(venv)
+        .iter()
+        .filter_map(|sp| std::fs::metadata(sp).and_then(|m| m.modified()).ok())
+        .max()
+}
+
+pub fn has_module(i: &Interpreter, module: &str) -> bool {
+    let Some(venv) = &i.venv else { return false };
+    let libs = site_packages(venv);
     libs.iter().any(|sp| {
         sp.join(module).is_dir()
             || sp.join(format!("{module}.py")).is_file()

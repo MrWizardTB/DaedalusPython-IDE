@@ -25,9 +25,13 @@ class _Result(unittest.TextTestResult):
             method = inspect.unwrap(getattr(method, "__func__", method))
         try:
             file = inspect.getsourcefile(method or type(test))
-            line = inspect.getsourcelines(method or type(test))[1]
+            lines, line = inspect.getsourcelines(method or type(test))
         except (TypeError, OSError):
-            file, line = None, None
+            return None, None
+        # Past the decorators, to the `def` the IDE marks.
+        for i, text in enumerate(lines[:40]):
+            if text.lstrip().startswith(("def ", "async def ", "class ")):
+                return file, line + i
         return file, line
 
     def _add(self, test, status, err=None, reason=""):
@@ -84,6 +88,33 @@ class _Result(unittest.TextTestResult):
         self._add(test, "failed", reason="It passed, but was expected to fail.")
 
 
+def _write(examples, errors):
+    target = os.environ.get("DAEDALUS_TEST_REPORT")
+    if target:
+        with open(target, "w", encoding="utf-8") as f:
+            json.dump({"examples": examples, "errors": errors}, f)
+
+
+try:
+    from django.test.runner import DiscoverRunner
+except ImportError:  # Not a Django project.
+    DiscoverRunner = None
+
+if DiscoverRunner is not None:
+
+    class DjangoRunner(DiscoverRunner):
+        """Django's own test runner (test database, settings), reporting to the IDE:
+        `manage.py test --testrunner daedalus_unittest.DjangoRunner`."""
+
+        def get_resultclass(self):
+            return _Result
+
+        def run_suite(self, suite, **kwargs):
+            result = super().run_suite(suite, **kwargs)
+            _write(getattr(result, "examples", []), [])
+            return result
+
+
 def main(names):
     sys.path.insert(0, os.getcwd())
     loader = unittest.TestLoader()
@@ -101,10 +132,7 @@ def main(names):
     errors.extend("Loading\n%s" % e for e in getattr(loader, "errors", []))
     runner = unittest.TextTestRunner(resultclass=_Result, verbosity=2, stream=sys.stdout)
     result = runner.run(suite)
-    target = os.environ.get("DAEDALUS_TEST_REPORT")
-    if target:
-        with open(target, "w", encoding="utf-8") as f:
-            json.dump({"examples": result.examples, "errors": errors}, f)
+    _write(result.examples, errors)
     return 0 if result.wasSuccessful() and not errors else 1
 
 

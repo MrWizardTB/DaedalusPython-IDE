@@ -299,9 +299,20 @@ pub fn only(c: &RunConfig, root: &Path, tool: Tool, tests: &[TestPick]) -> Optio
         })
         .collect();
     ids.dedup();
+    // An id with spaces is quoted; one that cannot be runs its whole test, without the
+    // parameters in brackets.
+    let quoted: Vec<String> = ids
+        .iter()
+        .map(|id| {
+            crate::runs::quote_word(id).unwrap_or_else(|| {
+                let bare = id.split('[').next().unwrap_or(id);
+                crate::runs::quote_word(bare).unwrap_or_else(|| bare.replace(['"', '\''], ""))
+            })
+        })
+        .collect();
     let mut out = c.clone();
     out.found = false;
-    out.target = ids.join(" ");
+    out.target = quoted.join(" ");
     let file = rel(root, &first.file);
     let short = file.rsplit('/').next().unwrap_or(&file).to_string();
     out.name = if tests.len() == 1 {

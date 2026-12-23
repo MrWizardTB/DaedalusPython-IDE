@@ -230,7 +230,12 @@ pub fn helper(args: &[String]) -> Option<i32> {
 }
 
 /// The variables a server is started with, for the project at `root`.
-pub fn server_vars(choices: &Path, root: &Path, path: &std::ffi::OsStr) -> Vec<(String, String)> {
+pub fn server_vars(
+    choices: &Path,
+    root: &Path,
+    path: &std::ffi::OsStr,
+    virtual_env: Option<&std::ffi::OsStr>,
+) -> Vec<(String, String)> {
     let chosen = interp::choices(choices);
     let found = chosen
         .get(root.to_string_lossy().as_ref())
@@ -246,7 +251,9 @@ pub fn server_vars(choices: &Path, root: &Path, path: &std::ffi::OsStr) -> Vec<(
                     from: "Chosen",
                 })
         })
-        .or_else(|| interp::project_venv(root));
+        .or_else(|| interp::project_venv(root))
+        // As runs do: the environment the IDE was started in comes after the project's.
+        .or_else(|| virtual_env.and_then(|v| interp::from_venv(Path::new(v), "VIRTUAL_ENV")));
     let mut out = Vec::new();
     let mut dirs: Vec<PathBuf> = Vec::new();
     if let Some(i) = &found {
@@ -272,10 +279,11 @@ fn run_helper(args: &[String]) -> Result<i32, String> {
     };
     let root = std::env::current_dir().map_err(|e| e.to_string())?;
     let path = std::env::var_os("PATH").unwrap_or_default();
+    let virtual_env = std::env::var_os("VIRTUAL_ENV");
     let mut c = std::process::Command::new(server);
     c.arg("server");
     c.env_remove("VIRTUAL_ENV");
-    for (k, v) in server_vars(Path::new(choices), &root, &path) {
+    for (k, v) in server_vars(Path::new(choices), &root, &path, virtual_env.as_deref()) {
         c.env(k, v);
     }
     #[cfg(unix)]
@@ -304,10 +312,28 @@ mod tests {
         std::fs::create_dir_all(venv.join("bin")).unwrap();
         std::fs::write(venv.join("pyvenv.cfg"), "version_info = 3.12.3\n").unwrap();
         std::fs::write(venv.join("bin/python"), "").unwrap();
-        let vars = server_vars(&root.join("none.json"), &root, std::ffi::OsStr::new("/usr/bin"));
+        let other = root.join("elsewhere");
+        std::fs::create_dir_all(other.join("bin")).unwrap();
+        std::fs::write(other.join("pyvenv.cfg"), "version_info = 3.11.0\n").unwrap();
+        std::fs::write(other.join("bin/python"), "").unwrap();
+        let vars = server_vars(
+            &root.join("none.json"),
+            &root,
+            std::ffi::OsStr::new("/usr/bin"),
+            Some(other.as_os_str()),
+        );
         assert!(vars.contains(&("VIRTUAL_ENV".into(), venv.to_string_lossy().into_owned())));
         let path = &vars.iter().find(|(k, _)| k == "PATH").unwrap().1;
         assert!(path.starts_with(&venv.join("bin").to_string_lossy().into_owned()));
+        // Without a .venv in the project, the VIRTUAL_ENV the IDE was started in.
+        std::fs::remove_dir_all(&venv).unwrap();
+        let vars = server_vars(
+            &root.join("none.json"),
+            &root,
+            std::ffi::OsStr::new("/usr/bin"),
+            Some(other.as_os_str()),
+        );
+        assert!(vars.contains(&("VIRTUAL_ENV".into(), other.to_string_lossy().into_owned())));
         std::fs::remove_dir_all(&root).ok();
     }
 

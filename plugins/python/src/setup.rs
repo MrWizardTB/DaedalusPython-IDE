@@ -21,11 +21,34 @@ struct State {
     fetches: Vec<Fetch>,
     /// Projects already offered the tools in this window.
     offered: HashSet<PathBuf>,
-    /// The interpreter the servers were started for, and when it was last looked at.
-    serving: Option<(PathBuf, Option<PathBuf>)>,
+    /// The interpreter the servers were started for, its packages' time, and when it
+    /// was last looked at.
+    serving: Option<Serving>,
     looked: Option<Instant>,
     /// The interpreters found, read once per visit to the page.
     found: Option<Vec<Interpreter>>,
+}
+
+#[derive(PartialEq)]
+struct Serving {
+    root: PathBuf,
+    python: Option<PathBuf>,
+    packages: Option<std::time::SystemTime>,
+    /// Packages changed and the servers are not told yet: they are, once the time
+    /// stays the same for one look (an install is over).
+    settling: bool,
+}
+
+/// Starts ty and Ruff again, for a new interpreter or new packages. The hints shown in
+/// open files came from the old ty (`x: Unknown` before a package was installed): they
+/// are asked for again once the new one has the file.
+pub fn restart_servers(ide: &mut Ide) {
+    ide.code.restart();
+    for t in &mut ide.tabs {
+        if let daedalus_ui::ide::Content::Editor(e) = &mut t.content {
+            e.hints_for = None;
+        }
+    }
 }
 
 pub fn register(x: &mut Extensions) {
@@ -92,18 +115,31 @@ fn tick(ide: &mut Ide) {
     }
     ide.part::<State>().fetches = going;
     let Some(p) = ide.project.clone() else { return };
-    // A new interpreter for the project (chosen, or a .venv made): the servers read
-    // it only when they start.
+    // A new interpreter for the project (chosen, or a .venv made), or packages
+    // installed in it: the servers read them only when they start.
     let st = ide.part::<State>();
     if st.looked.is_none_or(|t| t.elapsed() > Duration::from_millis(1500)) {
         st.looked = Some(Instant::now());
-        let now = interp::resolve(&ide.env, &p.root).map(|i| i.python);
+        let found = interp::resolve(&ide.env, &p.root);
+        let mut now = Serving {
+            root: p.root.clone(),
+            packages: found.as_ref().and_then(interp::packages_changed),
+            python: found.map(|i| i.python),
+            settling: false,
+        };
         let st = ide.part::<State>();
-        let key = (p.root.clone(), now);
-        let changed = st.serving.as_ref().is_some_and(|s| s.0 == key.0 && s.1 != key.1);
-        st.serving = Some(key);
-        if changed {
-            ide.code.restart();
+        let restart = match &st.serving {
+            Some(was) if was.root == now.root && was.python != now.python => true,
+            Some(was) if was.root == now.root && was.packages != now.packages => {
+                now.settling = true;
+                false
+            }
+            Some(was) => was.root == now.root && was.settling,
+            None => false,
+        };
+        st.serving = Some(now);
+        if restart {
+            restart_servers(ide);
         }
     }
     if !ide.part::<State>().offered.insert(p.root.clone()) || !is_python(&p.root) {
@@ -228,7 +264,7 @@ fn page(ui: &mut Ui, ide: &mut Ide) {
                     ui.label(RichText::new("On this computer").color(p.green));
                     if widgets::button(ui, "Remove", widgets::Look::Plain).clicked() {
                         match fetch::remove(&env, s) {
-                            Ok(()) => ide.code.restart(),
+                            Ok(()) => restart_servers(ide),
                             Err(e) => ide.note(Tone::Error, "It was not removed", &e),
                         }
                     }
