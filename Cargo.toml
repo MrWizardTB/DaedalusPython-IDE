@@ -1,6 +1,15 @@
 [workspace]
 resolver = "3"
-members = ["app", "plugins/python"]
+members = [
+    "app",
+    "plugins/python",
+    "core/crates/daedalus-text",
+    "core/crates/daedalus-platform",
+    "core/crates/daedalus-ai",
+    "core/crates/daedalus-ui",
+    "core/plugins/database",
+    "core/plugins/web",
+]
 
 [workspace.package]
 version = "1.0.0"
@@ -9,16 +18,48 @@ rust-version = "1.95"
 license-file = "LICENSE"
 
 [workspace.dependencies]
-daedalus-ui = { path = "../DaedalusPlatform/crates/daedalus-ui" }
-daedalus-ai = { path = "../DaedalusPlatform/crates/daedalus-ai" }
+daedalus-ui = { path = "core/crates/daedalus-ui" }
+daedalus-ai = { path = "core/crates/daedalus-ai" }
 # HTML, CSS, JavaScript, TOML, YAML, browsers and HTTP, and the Database tools, are
 # Daedalus Web's plugins, used as they are: Django, Flask and FastAPI need them.
-daedalus-plugin-web = { path = "../DaedalusWeb/plugins/web" }
-daedalus-plugin-database = { path = "../DaedalusWeb/plugins/database" }
+daedalus-plugin-web = { path = "core/plugins/web" }
+daedalus-plugin-database = { path = "core/plugins/database" }
 daedalus-plugin-python = { path = "plugins/python" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tree-sitter-python = "0.25"
+daedalus-text = { path = "core/crates/daedalus-text" }
+daedalus-platform = { path = "core/crates/daedalus-platform" }
+# Inherited by the crates in core/.
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "x11", "wayland", "clipboard", "links", "accesskit", "system_fonts"] }
+egui = { version = "0.38.1", default-features = false }
+fontique = { version = "0.13", default-features = false, features = ["system", "fontconfig-dlopen"] }
+git2 = { version = "0.20", default-features = false }
+portable-pty = "0.9"
+resvg = { version = "0.45", default-features = false, features = ["raster-images", "text", "system-fonts", "memmap-fonts"] }
+ropey = "1.6"
+skrifa = "0.49"
+toml = "1"
+tree-sitter = "0.27"
+tree-sitter-astro-next = "0.1"
+tree-sitter-bash = "0.25"
+tree-sitter-containerfile = "0.9"
+tree-sitter-css = "0.25"
+tree-sitter-graphql = "0.3"
+tree-sitter-hcl = "1"
+tree-sitter-html = "0.23"
+tree-sitter-javascript = "0.25"
+tree-sitter-json = "0.24"
+tree-sitter-md = "0.5"
+tree-sitter-scss = "1"
+tree-sitter-sequel = "0.3"
+tree-sitter-svelte-ng = "1"
+tree-sitter-toml-ng = "0.7"
+tree-sitter-typescript = "0.23"
+tree-sitter-vue-next = "0.1"
+tree-sitter-xml = "0.7"
+tree-sitter-yaml = "0.7"
+x11rb = { version = "0.13", features = ["randr"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
